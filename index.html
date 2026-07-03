@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shared Swear Jar</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --dark: #111827;
+      --danger: #b91c1c;
+      --good: #166534;
+      --soft: #f3f4f6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: radial-gradient(circle at top, #ffffff 0, var(--bg) 55%);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 1050px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      letter-spacing: -1px;
+    }
+
+    header p {
+      color: var(--muted);
+      margin: 10px 0 0;
+      font-size: 1.05rem;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: var(--good);
+      font-weight: bold;
+      font-size: 0.9rem;
+    }
+
+    .status.error {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.9);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 8px 25px rgba(17, 24, 39, 0.06);
+    }
+
+    .wide { grid-column: 1 / -1; }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 12px 0 7px;
+      font-size: 0.95rem;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      background: white;
+    }
+
+    button {
+      border: 0;
+      background: var(--dark);
+      color: white;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.danger { background: var(--danger); }
+    button.secondary { background: #374151; }
+    button.small { width: auto; padding: 7px 10px; font-size: 0.85rem; margin-top: 0; }
+
+    .total-box {
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff, #f9fafb);
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 28px 12px;
+    }
+
+    .total-label { color: var(--muted); font-weight: bold; }
+
+    .total {
+      margin: 8px 0;
+      font-size: clamp(2.8rem, 8vw, 5rem);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: -2px;
+    }
+
+    .leader-line { color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 11px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    small { color: var(--muted); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      background: var(--soft);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .actions button { flex: 1; }
+
+    .message {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fef2f2;
+      color: var(--danger);
+      display: none;
+    }
+
+    .message.good {
+      background: #ecfdf5;
+      color: var(--good);
+    }
+
+    @media (max-width: 800px) {
+      body { padding: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      .card { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>💸 Shared Swear Jar</h1>
+      <p>Add fines, save them online, and let everyone see the same live jar.</p>
+      <div id="status" class="status">● Connecting...</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>Add person</h2>
+        <label for="personName">Name</label>
+        <input id="personName" maxlength="40" placeholder="e.g. Sonny" />
+        <button id="addPersonBtn">Add person</button>
+        <div id="personMessage" class="message"></div>
+      </section>
+
+      <section class="card">
+        <h2>Add fine</h2>
+        <label for="finePerson">Person</label>
+        <select id="finePerson"></select>
+
+        <label for="fineAmount">Amount (€)</label>
+        <input id="fineAmount" type="number" min="0.01" max="1000" step="0.01" value="0.50" />
+
+        <label for="fineReason">Reason</label>
+        <input id="fineReason" maxlength="120" placeholder="e.g. said a bad word" />
+
+        <button id="addFineBtn">Add fine</button>
+        <div id="fineMessage" class="message"></div>
+      </section>
+
+      <section class="card wide">
+        <div class="total-box">
+          <div class="total-label">Total in the jar</div>
+          <div id="totalAmount" class="total">€0.00</div>
+          <div id="leaderLine" class="leader-line">No fines yet.</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Leaderboard</h2>
+        <div id="leaderboard" class="empty">Loading...</div>
+      </section>
+
+      <section class="card">
+        <h2>People</h2>
+        <div id="peopleList" class="empty">Loading...</div>
+      </section>
+
+      <section class="card wide">
+        <h2>History</h2>
+        <div id="history" class="empty">Loading...</div>
+        <div class="actions" style="margin-top: 14px;">
+          <button id="exportBtn" class="secondary">Export CSV</button>
+          <button id="resetBtn" class="danger">Reset jar</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "/api/jar";
+    let jar = { people: [], fines: [], totals: {}, updatedAt: null };
+    let loading = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function money(value) {
+      return "€" + Number(value || 0).toFixed(2);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString([], {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function setStatus(text, isError = false) {
+      const status = $("status");
+      status.textContent = text;
+      status.classList.toggle("error", isError);
+    }
+
+    function showMessage(id, text, good = false) {
+      const box = $(id);
+      box.textContent = text;
+      box.classList.toggle("good", good);
+      box.style.display = text ? "block" : "none";
+      if (text) setTimeout(() => { box.style.display = "none"; }, 3500);
+    }
+
+    async function apiPost(payload) {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Something went wrong.");
+      return data;
+    }
+
+    async function loadJar(silent = false) {
+      try {
+        if (!silent) setStatus("● Loading...");
+        const response = await fetch(API_URL, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Could not load jar.");
+        jar = data;
+        render();
+        const time = jar.updatedAt ? `Last saved ${formatDate(jar.updatedAt)}` : "Live and saved online";
+        setStatus(`● ${time}`);
+      } catch (error) {
+        setStatus("● Not connected. Deploy on Netlify first.", true);
+        console.error(error);
+      }
+    }
+
+    async function runAction(action, payload, messageId, successText) {
+      if (loading) return;
+      loading = true;
+      setButtons(false);
+      try {
+        jar = await apiPost({ action, ...payload });
+        await loadJar(true);
+        if (messageId) showMessage(messageId, successText, true);
+      } catch (error) {
+        if (messageId) showMessage(messageId, error.message);
+        else alert(error.message);
+      } finally {
+        loading = false;
+        setButtons(true);
+      }
+    }
+
+    function setButtons(enabled) {
+      document.querySelectorAll("button").forEach((button) => button.disabled = !enabled);
+    }
+
+    function render() {
+      renderTotal();
+      renderPersonSelect();
+      renderLeaderboard();
+      renderPeople();
+      renderHistory();
+    }
+
+    function renderTotal() {
+      const total = jar.fines.reduce((sum, fine) => sum + Number(fine.amount || 0), 0);
+      $("totalAmount").textContent = money(total);
+
+      const leaders = jar.people
+        .map((person) => ({ ...person, total: Number(jar.totals?.[person.id] || 0) }))
+        .sort((a, b) => b.total - a.total);
+
+      const leader = leaders.find((person) => person.total > 0);
+      $("leaderLine").textContent = leader
+        ? `${leader.name} is currently losing with ${money(leader.total)}.`
+        : "No fines yet.";
+    }
+
+    function renderPersonSelect() {
+      const select = $("finePerson");
+      const previous = select.value;
+
+      if (!jar.people.length) {
+        select.innerHTML = `<option value="">No people yet</option>`;
+        return;
+      }
+
+      select.innerHTML = jar.people
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((person) => `<option value="${escapeHtml(person.id)}">${escapeHtml(person.name)}</option>`)
+        .join("");
+
+      if (jar.people.some((person) => person.id === previous)) {
+        select.value = previous;
+      }
+    }
+
+    function renderLeaderboard() {
+      const box = $("leaderboard");
+      if (!jar.people.length) {
+        box.className = "empty";
+        box.textContent = "Add people to start.";
+        return;
+      }
+
+      const rows = jar.people
+        .map((person) => ({ ...person, total: Number(jar.totals?.[person.id] || 0) }))
+        .sort((a, b) => b.total - a.total)
+        .map((person, index) => `
+          <tr>
+            <td>${index + 1}. ${escapeHtml(person.name)}</td>
+            <td><strong>${money(person.total)}</strong></td>
+          </tr>
+        `).join("");
+
+      box.className = "";
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>Person</th><th>Total</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function renderPeople() {
+      const box = $("peopleList");
+      if (!jar.people.length) {
+        box.className = "empty";
+        box.textContent = "No people added yet.";
+        return;
+      }
+
+      const rows = jar.people
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((person) => {
+          const hasFines = jar.fines.some((fine) => fine.personId === person.id);
+          return `
+            <tr>
+              <td>${escapeHtml(person.name)}<br><small>Added ${formatDate(person.createdAt)}</small></td>
+              <td>${money(jar.totals?.[person.id] || 0)}</td>
+              <td>
+                <button class="small danger" data-delete-person="${escapeHtml(person.id)}" ${hasFines ? "disabled" : ""}>Remove</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+      box.className = "";
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>Name</th><th>Total</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      document.querySelectorAll("[data-delete-person]").forEach((button) => {
+        button.addEventListener("click", () => {
+          runAction("deletePerson", { personId: button.dataset.deletePerson }, null, "");
+        });
+      });
+    }
+
+    function renderHistory() {
+      const box = $("history");
+      if (!jar.fines.length) {
+        box.className = "empty";
+        box.textContent = "No fines added yet.";
+        return;
+      }
+
+      const rows = jar.fines.map((fine) => `
+        <tr>
+          <td>${escapeHtml(fine.personName)}<br><small>${formatDate(fine.createdAt)}</small></td>
+          <td><strong>${money(fine.amount)}</strong></td>
+          <td>${escapeHtml(fine.reason)}</td>
+          <td><button class="small danger" data-delete-fine="${escapeHtml(fine.id)}">Remove</button></td>
+        </tr>
+      `).join("");
+
+      box.className = "";
+      box.innerHTML = `
+        <table>
+          <thead><tr><th>Person</th><th>Fine</th><th>Reason</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      document.querySelectorAll("[data-delete-fine]").forEach((button) => {
+        button.addEventListener("click", () => {
+          runAction("deleteFine", { fineId: button.dataset.deleteFine }, null, "");
+        });
+      });
+    }
+
+    function exportCsv() {
+      const lines = [["Date", "Person", "Amount", "Reason"]];
+      for (const fine of jar.fines.slice().reverse()) {
+        lines.push([formatDate(fine.createdAt), fine.personName, fine.amount, fine.reason]);
+      }
+
+      const csv = lines.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "swear-jar-history.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $("addPersonBtn").addEventListener("click", () => {
+      const name = $("personName").value;
+      runAction("addPerson", { name }, "personMessage", "Person added.");
+      $("personName").value = "";
+    });
+
+    $("personName").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") $("addPersonBtn").click();
+    });
+
+    $("addFineBtn").addEventListener("click", () => {
+      runAction("addFine", {
+        personId: $("finePerson").value,
+        amount: $("fineAmount").value,
+        reason: $("fineReason").value
+      }, "fineMessage", "Fine added and saved.");
+      $("fineReason").value = "";
+    });
+
+    $("fineReason").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") $("addFineBtn").click();
+    });
+
+    $("exportBtn").addEventListener("click", exportCsv);
+
+    $("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset the whole shared jar for everyone?")) {
+        runAction("resetJar", {}, null, "");
+      }
+    });
+
+    loadJar();
+    setInterval(() => loadJar(true), 5000);
+  </script>
+</body>
+</html>
